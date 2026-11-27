@@ -170,7 +170,7 @@ tests:
     asserts:
       # The default metadata extracts container.image.tags.
       - failedTemplate:
-          errorPattern: "older than v0.161.0"
+          errorPattern: "older than v0.162.0"
 
   - it: should associate pods on container.id
     set:

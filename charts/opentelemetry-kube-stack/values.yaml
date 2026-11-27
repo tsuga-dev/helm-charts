@@ -84,9 +84,10 @@ fullnameOverride: ""
 # Keep the tag: an untagged image resolves to :latest, which forces
 # imagePullPolicy: Always and skips the version floor check. Set to "" to let the
 # operator choose the image.
-# -- Collector image used by all three collectors. Must be v0.161.0 or newer:
-# the default config extracts `container.image.tags`, which older collectors
-# accept and never emit, so the chart fails the render on an older tag. Keep the
+# -- Collector image used by all three collectors. Must be v0.162.0 or newer:
+# the default config relies on `container.image.tags` and on the exceptions
+# connector copying the span's resource, which older collectors accept and
+# silently skip, so the chart fails the render on an older tag. Keep the
 # tag, because an untagged image resolves to :latest and skips that check.
 image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.164.0
 
@@ -486,6 +487,16 @@ agent:
         default: GET
       - name: http.response.status_code
       - name: http.route
+
+  # -- exceptions connector options (logs generated from span exception events).
+  spanExceptions:
+    # -- Emit a log for every `exception` event recorded on a span, with the
+    # exception message as body, ERROR severity, and the span's trace and span
+    # IDs. Exceptions the application handled are ERROR too. Applications that
+    # both record the exception on the span and log it themselves get the error
+    # twice.
+    # @default -- true
+    enabled: true
 
   # -- Replace default config with complete custom configuration.
   # When set, this completely replaces the default collector configuration.
@@ -1306,7 +1317,7 @@ k8sAttributes:
   # app.kubernetes.io/version pod labels and the owner-kind ancestor chain, on
   # top of the resource.opentelemetry.io/* annotations this chart maps below.
   # `container.image.tags` carries a list holding one tag, not a string, and a
-  # collector emits it only from v0.161.0 — this chart's version floor. On an
+  # collector emits it only from v0.161.0, below this chart's v0.162.0 floor. On an
   # older image the entry is accepted and the attribute never appears.
   # -- Kubernetes metadata to attach to telemetry. Dropping `k8s.pod.name` and
   # `k8s.pod.uid` is the largest cardinality saving available here, at the cost of

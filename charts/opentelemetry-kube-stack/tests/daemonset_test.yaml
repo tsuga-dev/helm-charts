@@ -456,14 +456,79 @@ tests:
     asserts:
       # The connector and both pipeline references must all go, or the collector
       # rejects the config with an unknown component reference.
-      - isNull:
-          path: spec.config.connectors
+      - notExists:
+          path: spec.config.connectors.span_metrics
       - equal:
           path: spec.config.service.pipelines.metrics.receivers
           value: [otlp, kubelet_stats, host_metrics]
       - equal:
           path: spec.config.service.pipelines.traces.exporters
-          value: [otlp_http/tsuga]
+          value: [otlp_http/tsuga, exceptions]
+
+  - it: should turn span exception events into logs by default
+    set:
+      clusterName: "test-cluster"
+      agent.enabled: true
+    release:
+      name: "test-release"
+    asserts:
+      - equal:
+          path: spec.config.connectors.exceptions
+          value: {}
+      - contains:
+          path: spec.config.service.pipelines.traces.exporters
+          content: exceptions
+      - equal:
+          path: spec.config.service.pipelines["logs/span_exceptions"]
+          value:
+            receivers: [exceptions]
+            processors: [memory_limiter, transform/span_exceptions, batch]
+            exporters: [otlp_http/tsuga]
+      # Severity is left to the connector, which sets ERROR on every record.
+      - equal:
+          path: spec.config.processors["transform/span_exceptions"].log_statements
+          value:
+            - set(log.body, log.attributes["exception.type"]) where log.attributes["exception.type"] != nil
+            - set(log.body, log.attributes["exception.message"]) where log.attributes["exception.message"] != nil
+
+  - it: should remove span exception logs entirely when disabled
+    set:
+      clusterName: "test-cluster"
+      agent.enabled: true
+      agent.spanExceptions.enabled: false
+    release:
+      name: "test-release"
+    asserts:
+      - notExists:
+          path: spec.config.connectors.exceptions
+      - notExists:
+          path: spec.config.processors["transform/span_exceptions"]
+      - notExists:
+          path: spec.config.service.pipelines["logs/span_exceptions"]
+      - equal:
+          path: spec.config.service.pipelines.traces.exporters
+          value: [otlp_http/tsuga, span_metrics]
+
+  - it: should send span exception logs wherever the logs pipeline sends its data
+    set:
+      clusterName: "test-cluster"
+      agent.enabled: true
+      tsuga.enabledForDaemonset: false
+      redaction.enabled: true
+      redaction.config:
+        allow_all_keys: true
+      agent.config.extraExporters:
+        debug: {}
+      agent.config.service.pipelines.logs.extraExporters: [debug]
+    release:
+      name: "test-release"
+    asserts:
+      - equal:
+          path: spec.config.service.pipelines["logs/span_exceptions"].exporters
+          value: [debug]
+      - equal:
+          path: spec.config.service.pipelines["logs/span_exceptions"].processors
+          value: [memory_limiter, transform/span_exceptions, redaction, batch]
 
   - it: should let span metric dimensions be replaced
     set:
@@ -546,17 +611,17 @@ tests:
           path: spec.config.service.extensions
           value: []
 
-  - it: should reject a pinned collector image below the v0.161.0 floor
+  - it: should reject a pinned collector image below the v0.162.0 floor
     set:
       clusterName: "test-cluster"
       agent.enabled: true
-      # Just below the floor: accepts every component name, emits no tags.
-      agent.image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.160.0"
+      # Just below the floor: the exceptions connector drops the resource.
+      agent.image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.161.0"
     release:
       name: "test-release"
     asserts:
       - failedTemplate:
-          errorPattern: "opentelemetry-collector-contrib:0\\.160\\.0\" is older than v0\\.161\\.0"
+          errorPattern: "opentelemetry-collector-contrib:0\\.161\\.0\" is older than v0\\.162\\.0"
 
   - it: should keep the inline-map telemetry resource the operator can parse
     set:
@@ -621,7 +686,7 @@ tests:
       # The shared image is in the checked set too, not only the per-collector
       # overrides.
       - failedTemplate:
-          errorPattern: "collector:0\\.151\\.0\" is older than v0\\.161\\.0"
+          errorPattern: "collector:0\\.151\\.0\" is older than v0\\.162\\.0"
 
   - it: should hand the image choice to the operator when the shared image is empty
     set:
@@ -648,7 +713,7 @@ tests:
       # A suffixed tag is a semver prerelease, which a constraint without one
       # excludes — so comparing the bare tag used to let these straight through.
       - failedTemplate:
-          errorPattern: "collector:0\\.156\\.0-amd64\" is older than v0\\.161\\.0"
+          errorPattern: "collector:0\\.156\\.0-amd64\" is older than v0\\.162\\.0"
 
   - it: should skip the floor check for an image it cannot version
     set:
