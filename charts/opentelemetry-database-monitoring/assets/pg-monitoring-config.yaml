@@ -398,15 +398,20 @@ processors:
     check_interval: 5s
     limit_percentage: 80
     spike_limit_percentage: 25
-  batch:
-    send_batch_max_size: 5000
-    send_batch_size: 5000
 exporters:
   otlp_grpc:
     compression: gzip
     endpoint: ${env:K8S_NODE_IP}:4317
     tls:
       insecure: true
+    # Batching happens here: the batch processor is deprecated upstream. The queue
+    # is sized in items so batch.sizer inherits a valid sizer (items or bytes).
+    sending_queue:
+      sizer: items
+      queue_size: 100000
+      batch:
+        min_size: 5000
+        max_size: 5000
 service:
   # Self-metrics go to the node agent like the database metrics, so the sidecar
   # needs no Tsuga credentials.
@@ -426,7 +431,6 @@ service:
         - otlp_grpc
       processors:
         - memory_limiter
-        - batch
       receivers:
         - postgresql
         - sql_query/postgresql_top_queries
