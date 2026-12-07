@@ -121,12 +121,10 @@ attributes").
 {{/*
 Generate Tsuga exporters configuration
 
-Batching happens here rather than in a batch processor, sized by the same
-batch.* values. The queue is sized in items: left at the default requests sizer,
-batch.sizer would inherit it and be rejected (batch accepts items or bytes
-only), and 1000 un-batched requests would hold far less than the 1000 full
-batches the processor used to queue. 100000 items is 20 default batches, enough
-to keep the exporter's 10 default consumers busy.
+Batching happens in the exporter, sized by the batch.* values. The queue is
+sized in items because batch.sizer inherits the queue sizer and rejects the
+default requests sizer. 100000 items is 20 default batches, enough to keep the
+exporter's 10 default consumers busy.
 */}}
 {{- define "opentelemetry-kube-stack.tsugaExporters" -}}
 otlp_http/tsuga:
