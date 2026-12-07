@@ -3,6 +3,21 @@ entries:
   opentelemetry-database-monitoring:
   - apiVersion: v2
     appVersion: 1.16.0
+    created: "2026-12-07T12:41:14.737112936Z"
+    dependencies:
+    - condition: argoEvents.enabled
+      name: argo-events
+      repository: https://argoproj.github.io/argo-helm
+      version: 2.4.22
+    description: A Helm chart for Kubernetes
+    digest: 42337f8451dafd99df2f2f95509101592fe3a1c151c54c741e487f796f0b7199
+    name: opentelemetry-database-monitoring
+    type: application
+    urls:
+    - https://github.com/tsuga-dev/helm-charts/releases/download/opentelemetry-database-monitoring-0.4.0/opentelemetry-database-monitoring-0.4.0.tgz
+    version: 0.4.0
+  - apiVersion: v2
+    appVersion: 1.16.0
     created: "2026-11-02T12:08:56.532681102Z"
     dependencies:
     - condition: argoEvents.enabled
@@ -757,6 +772,43 @@ entries:
     - https://github.com/tsuga-dev/helm-charts/releases/download/opentelemetry-demo-0.1.0/opentelemetry-demo-0.1.0.tgz
     version: 0.1.0
   opentelemetry-kube-stack:
+  - apiVersion: v2
+    appVersion: v1
+    created: "2026-12-07T12:41:15.021207983Z"
+    dependencies:
+    - condition: opentelemetry-operator.enabled
+      name: otel-crds
+      repository: ""
+      version: 0.0.0
+    - condition: opentelemetry-operator.enabled
+      name: opentelemetry-operator
+      repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+      version: 0.124.1
+    description: A comprehensive Helm chart for OpenTelemetry Kubernetes operator
+      with Tsuga integration, featuring dual deployment pattern (agent DaemonSet +
+      cluster receiver), secure credential management, and production-ready configurations
+      for telemetry collection to Tsuga platform.
+    digest: ea029680034521e2f87a036e7647ed4faa977a473bd619d5f7b493f93ba2109e
+    home: https://tsuga-dev.github.io/helm-charts/
+    keywords:
+    - opentelemetry
+    - observability
+    - monitoring
+    - tracing
+    - metrics
+    - kubernetes
+    - operator
+    maintainers:
+    - email: antonin@tsuga.com
+      name: OpenTelemetry Team
+    name: opentelemetry-kube-stack
+    sources:
+    - https://github.com/open-telemetry/opentelemetry-operator
+    - https://github.com/tsuga-dev/helm-charts
+    type: application
+    urls:
+    - https://github.com/tsuga-dev/helm-charts/releases/download/opentelemetry-kube-stack-0.18.0/opentelemetry-kube-stack-0.18.0.tgz
+    version: 0.18.0
   - apiVersion: v2
     appVersion: v1
     created: "2026-12-07T09:31:39.503524612Z"
@@ -2815,4 +2867,4 @@ entries:
     urls:
     - https://github.com/tsuga-dev/helm-charts/releases/download/tsuga-spicy-gremlin-0.1.1/tsuga-spicy-gremlin-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-07T09:31:39.503632605Z"
+generated: "2026-12-07T12:41:15.02139835Z"
