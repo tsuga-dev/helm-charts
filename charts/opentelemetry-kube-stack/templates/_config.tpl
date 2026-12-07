@@ -66,7 +66,9 @@ resource_detection:
 {{- end }}
 
 {{/*
-The batch processor, shared by all three collectors.
+The batch processor, shared by all three collectors. No default pipeline uses it:
+batching happens in the exporter's sending_queue (see tsugaExporters). It stays
+defined only so user extraPipelines/extraProcessors that name batch keep loading.
 
 send_batch_max_size defaults to the same value as send_batch_size so the timeout
 can never assemble a batch larger than the exporter will accept. timeout is only
@@ -118,6 +120,11 @@ attributes").
 
 {{/*
 Generate Tsuga exporters configuration
+
+Batching happens in the exporter, sized by the batch.* values. The queue is
+sized in items because batch.sizer inherits the queue sizer and rejects the
+default requests sizer. 100000 items is 20 default batches, enough to keep the
+exporter's 10 default consumers busy.
 */}}
 {{- define "opentelemetry-kube-stack.tsugaExporters" -}}
 otlp_http/tsuga:
@@ -126,6 +133,15 @@ otlp_http/tsuga:
     Authorization: Bearer ${TSUGA_API_KEY}
   encoding: {{ .Values.tsuga.encoding | default "json" }}
   compression: {{ .Values.tsuga.compression | default "gzip" }}
+  sending_queue:
+    sizer: items
+    queue_size: 100000
+    batch:
+      min_size: {{ .Values.batch.sendBatchSize | default 5000 }}
+      max_size: {{ .Values.batch.sendBatchMaxSize | default 5000 }}
+      {{- with .Values.batch.timeout }}
+      flush_timeout: {{ . }}
+      {{- end }}
 {{- end }}
 
 {{/*

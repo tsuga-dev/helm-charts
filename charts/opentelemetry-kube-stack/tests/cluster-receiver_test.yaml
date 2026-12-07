@@ -159,10 +159,10 @@ tests:
           path: spec.config.processors.cumulative_to_delta
       - equal:
           path: spec.config.service.pipelines.logs.processors
-          value: [memory_limiter, k8s_attributes, resource, batch]
+          value: [memory_limiter, k8s_attributes, resource]
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, k8s_attributes, resource, batch]
+          value: [memory_limiter, k8s_attributes, resource]
 
   - it: should fail to render when clusterName is not set
     set:
@@ -194,7 +194,7 @@ tests:
       # clusterName afterwards, so the explicit value stays authoritative.
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, resource_detection, k8s_attributes, resource, batch]
+          value: [memory_limiter, resource_detection, k8s_attributes, resource]
 
   - it: should collect only Warning events, filtered at the API server
     set:
@@ -271,7 +271,7 @@ tests:
           value: [k8s_objects/events]
       - equal:
           path: spec.config.service.pipelines["logs/events"].processors
-          value: [memory_limiter, transform/k8s_event_severity, resource, batch]
+          value: [memory_limiter, transform/k8s_event_severity, resource]
       # Events do not reach the shared logs pipeline.
       - notContains:
           path: spec.config.service.pipelines.logs.receivers
@@ -339,7 +339,7 @@ tests:
       # Otherwise events are the one signal with no cloud.* or host.id.
       - equal:
           path: spec.config.service.pipelines["logs/events"].processors
-          value: [memory_limiter, resource_detection, transform/k8s_event_severity, resource, batch]
+          value: [memory_limiter, resource_detection, transform/k8s_event_severity, resource]
 
   - it: should give the cluster receiver a health_check extension
     set:

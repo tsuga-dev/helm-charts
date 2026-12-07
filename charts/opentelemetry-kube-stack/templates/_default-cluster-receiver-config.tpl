@@ -169,7 +169,6 @@ service:
 {{- end }}
         - k8s_attributes
         - resource
-        - batch
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForClusterReceiver") false }}
         - otlp_http/tsuga
@@ -189,7 +188,6 @@ service:
 {{- end }}
         - transform/k8s_event_severity
         - resource
-        - batch
       # Events are logs, so they go wherever the logs pipeline sends its data.
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForClusterReceiver") false }}
@@ -209,7 +207,6 @@ service:
 {{- end }}
         - k8s_attributes
         - resource
-        - batch
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForClusterReceiver") false }}
         - otlp_http/tsuga

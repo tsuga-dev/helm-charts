@@ -144,6 +144,12 @@ spec:
         endpoint: ${TSUGA_OTLP_ENDPOINT}
         headers:
           Authorization: Bearer ${TSUGA_API_KEY}
+        sending_queue:
+          batch:
+            max_size: 5000
+            min_size: 5000
+          queue_size: 100000
+          sizer: items
     extensions:
       health_check:
         endpoint: ${env:MY_POD_IP}:13133
@@ -159,7 +165,6 @@ spec:
           - cumulative_to_delta
           - k8s_attributes
           - resource
-          - batch
           receivers:
           - prometheus
       telemetry:

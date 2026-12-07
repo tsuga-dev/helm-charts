@@ -191,7 +191,6 @@ spec:
           - memory_limiter
           - k8s_attributes
           - resource
-          - batch
           receivers:
           - k8s_cluster
           - k8s_objects
@@ -202,7 +201,6 @@ spec:
           - memory_limiter
           - transform/k8s_event_severity
           - resource
-          - batch
           receivers:
           - k8s_objects/events
         metrics:
@@ -212,7 +210,6 @@ spec:
           - memory_limiter
           - k8s_attributes
           - resource
-          - batch
           receivers:
           - k8s_cluster
       telemetry:

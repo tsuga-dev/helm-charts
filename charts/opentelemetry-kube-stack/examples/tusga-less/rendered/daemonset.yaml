@@ -294,7 +294,6 @@ spec:
           - k8s_attributes
           - resource
           - resource/node
-          - batch
           receivers:
           - otlp
           - file_log
@@ -304,7 +303,6 @@ spec:
           processors:
           - memory_limiter
           - transform/span_exceptions
-          - batch
           receivers:
           - exceptions
         metrics:
@@ -316,7 +314,6 @@ spec:
           - k8s_attributes
           - resource
           - resource/node
-          - batch
           receivers:
           - otlp
           - kubelet_stats
@@ -332,7 +329,6 @@ spec:
           - k8s_attributes
           - resource
           - resource/node
-          - batch
           receivers:
           - otlp
       telemetry:

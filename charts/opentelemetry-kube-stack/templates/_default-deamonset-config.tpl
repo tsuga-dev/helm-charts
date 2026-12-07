@@ -225,9 +225,8 @@ service:
 {{- end }}
       processors:
         # memory_limiter must be first so load is shed before the pipeline
-        # spends work enriching data it is about to reject; batch closes the
-        # default list so it groups the finished records (user extraProcessors
-        # are appended after it).
+        # spends work enriching data it is about to reject. Batching happens in the
+        # exporter (sending_queue.batch), not in this list.
         - memory_limiter
 {{- if .Values.resourceDetection.enabled }}
         - resource_detection
@@ -238,7 +237,6 @@ service:
 {{- if .Values.redaction.enabled }}
         - redaction
 {{- end }}
-        - batch
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForDaemonset") false }}
         - otlp_http/tsuga
@@ -263,7 +261,6 @@ service:
 {{- if .Values.redaction.enabled }}
         - redaction
 {{- end }}
-        - batch
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForDaemonset") false }}
         - otlp_http/tsuga
@@ -290,7 +287,6 @@ service:
 {{- if .Values.redaction.enabled }}
         - redaction
 {{- end }}
-        - batch
       receivers:
         - otlp
 {{- if .Values.agent.spanExceptions.enabled }}
@@ -307,7 +303,6 @@ service:
 {{- if .Values.redaction.enabled }}
         - redaction
 {{- end }}
-        - batch
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForDaemonset") false }}
         - otlp_http/tsuga
