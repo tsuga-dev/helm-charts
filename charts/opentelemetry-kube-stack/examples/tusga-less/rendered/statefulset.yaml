@@ -144,7 +144,6 @@ spec:
           - cumulative_to_delta
           - k8s_attributes
           - resource
-          - batch
           receivers:
           - prometheus
       telemetry:

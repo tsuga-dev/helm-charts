@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [opentelemetry-kube-stack-0.18.0] - 2026-12-07
+
+### Changed
+- Batching moved from the `batch` processor, deprecated upstream for traces, metrics and logs, to the `otlp_http/tsuga` exporter's `sending_queue.batch`. `batch.sendBatchSize`, `batch.sendBatchMaxSize` and `batch.timeout` keep working and now set the exporter's `min_size`, `max_size` and `flush_timeout`. The exporter queue is sized in items (100000)
+- `batch` is gone from every default pipeline but stays defined, so custom pipelines and `extraProcessors` that name it still load
+
+### Upgrade notes
+- Exporters added through `extraExporters` no longer get batched by the default pipelines. Set `sending_queue.batch` on them if they need it
+- A custom pipeline that keeps `batch` and exports to `otlp_http/tsuga` batches twice, and the collector logs a warning at startup. Drop `batch` from that pipeline
+
 ## [opentelemetry-kube-stack-0.17.0] - 2026-11-27
 
 ### Added

@@ -55,8 +55,8 @@ The chart deploys two collectors by default, plus two that are opt-in:
 - **K8s Attributes** (`k8s_attributes`): Enriches telemetry with Kubernetes metadata and selected pod labels/annotations. The attribute list is configurable via `k8sAttributes.metadata`.
 - **Resource**: Adds `k8s.cluster.name` to everything
 - **Resource/node** (`resource/node`): Adds `k8s.node.name` from the downward API with action `insert`, so it only writes when the attribute is missing and anything that already carries a node name keeps it. `kubelet_stats` sets it on its node metric group and `k8s_attributes` sets it for every pod it could associate; what is left is `host_metrics`, which reads the node's kernel and touches no pod so `k8s_attributes` can never associate it, plus records whose pod missed the informer cache. Those all belong to this node: the operator gives `daemonset` collectors a Service with `internalTrafficPolicy: Local`, so OTLP sent to the agent Service reaches the agent on the sender's own node.
-- **Redaction** (`redaction`): Masks credentials in attributes and log bodies. **Off by default** — enable with `redaction.enabled=true`. Runs after the enrichment processors and before `batch`, in every pipeline, so it also sees what enrichment added. See [Redaction](#redaction).
-- **Batch**: Batches telemetry for efficient processing (`send_batch_size`/`send_batch_max_size` = 5000). Last in every default pipeline. User `extraProcessors` are appended after the default list, so anything you add runs on already-batched data.
+- **Redaction** (`redaction`): Masks credentials in attributes and log bodies. **Off by default** — enable with `redaction.enabled=true`. Runs after the enrichment processors, last in every pipeline, so it also sees what enrichment added. See [Redaction](#redaction).
+- **Batching**: Done by the `otlp_http/tsuga` exporter (`sending_queue.batch`, `min_size`/`max_size` = 5000, queue of 100000 items), not by a pipeline processor; the upstream `batch` processor is deprecated. The `batch` processor is still defined, with the same sizes, so custom pipelines that name it keep loading, but no default pipeline uses it. Exporters you add through `extraExporters` do not batch unless you set `sending_queue.batch` on them.
 - **Transform/span_exceptions** (`transform/span_exceptions`): Shapes the logs the `exceptions` connector emits. Sets the body to `exception.message` (or `exception.type` when there is no message), which the connector leaves empty. Severity is the connector's own: ERROR on every record, including exceptions the application handled. Present only while `agent.spanExceptions.enabled` is true.
 
 **Default Connectors:**
@@ -67,10 +67,10 @@ The chart deploys two collectors by default, plus two that are opt-in:
 - **otlp_http/tsuga**: Forwards all telemetry to the Tsuga endpoint with authentication (enabled unless `tsuga.enabledForDaemonset=false`)
 
 **Service Pipelines:**
-- **Logs**: `otlp` (+`file_log` when `agent.collectLogs`) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`], `batch` → `otlp_http/tsuga`
-- **Metrics**: `otlp`, `kubelet_stats`, [`span_metrics`], `host_metrics` → `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`], `batch` → `otlp_http/tsuga`
-- **Traces**: `otlp` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`], `batch` → `otlp_http/tsuga`, [`span_metrics`], [`exceptions`]
-- **Logs/span_exceptions** [only while `agent.spanExceptions.enabled`]: `exceptions` → `memory_limiter`, `transform/span_exceptions`, [`redaction`], `batch` → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Its own pipeline so the transform only sees connector output; the logs pipeline's `extraProcessors` do not apply to it.
+- **Logs**: `otlp` (+`file_log` when `agent.collectLogs`) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`] → `otlp_http/tsuga`
+- **Metrics**: `otlp`, `kubelet_stats`, [`span_metrics`], `host_metrics` → `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`] → `otlp_http/tsuga`
+- **Traces**: `otlp` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`] → `otlp_http/tsuga`, [`span_metrics`], [`exceptions`]
+- **Logs/span_exceptions** [only while `agent.spanExceptions.enabled`]: `exceptions` → `memory_limiter`, `transform/span_exceptions`, [`redaction`] → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Its own pipeline so the transform only sees connector output; the logs pipeline's `extraProcessors` do not apply to it.
 
 Components in [brackets] are conditional: `resource_detection` appears only when `resourceDetection.enabled=true`, `redaction` only when `redaction.enabled=true`, `span_metrics` only while `agent.spanMetrics.enabled` is true, and `exceptions` only while `agent.spanExceptions.enabled` is true.
 
@@ -135,9 +135,9 @@ There is no `cumulative_to_delta` in this collector. `k8s_cluster` emits gauges 
 - **otlp_http/tsuga**: Forwards to the Tsuga endpoint (enabled unless `tsuga.enabledForClusterReceiver=false`)
 
 **Service Pipelines:**
-- **Metrics**: `k8s_cluster` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `batch` → `otlp_http/tsuga`
-- **Entity Events (Logs)**: `k8s_cluster` (+`k8s_objects` when enabled) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `batch` → `otlp_http/tsuga`
-- **Warning Events (`logs/events`)**: `k8s_objects/events` → `memory_limiter`, [`resource_detection`], `transform/k8s_event_severity`, `resource`, `batch` → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Only rendered when `cluster.collectk8sevents=true`. `k8s_attributes` is deliberately absent: a `k8s_objects` watch record carries only `k8s.namespace.name`, which none of the configured `pod_association` sources can match.
+- **Metrics**: `k8s_cluster` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource` → `otlp_http/tsuga`
+- **Entity Events (Logs)**: `k8s_cluster` (+`k8s_objects` when enabled) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource` → `otlp_http/tsuga`
+- **Warning Events (`logs/events`)**: `k8s_objects/events` → `memory_limiter`, [`resource_detection`], `transform/k8s_event_severity`, `resource` → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Only rendered when `cluster.collectk8sevents=true`. `k8s_attributes` is deliberately absent: a `k8s_objects` watch record carries only `k8s.namespace.name`, which none of the configured `pod_association` sources can match.
 
 Components in [brackets] are conditional, as above.
 
@@ -146,7 +146,7 @@ Components in [brackets] are conditional, as above.
 Disabled by default; enable with `targetAllocator.enabled=true`. Intended for Prometheus scraping, where the Target Allocator shards scrape jobs across collector replicas so no two replicas scrape the same target.
 
 - **Receiver**: `prometheus`, with its scrape config supplied by the Target Allocator at runtime. The static config in the chart is a placeholder the allocator replaces.
-- **Processors**: `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`, `batch`
+- **Processors**: `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`
 - **Exporter**: `otlp_http/tsuga` (unless `tsuga.enabledForStatefulset=false`)
 - **Replicas**: `statefulset.replicas` (default 1). Unlike the cluster receiver this is safe to scale, because the allocator partitions the targets.
 - **Discovery**: set `targetAllocator.spec.prometheusCR.enabled=true` to pick up `ServiceMonitor`/`PodMonitor` resources. This requires those CRDs to exist in the cluster, i.e. prometheus-operator.

@@ -550,7 +550,7 @@ agent:
           # @default -- []
           extraExporters: []
           # -- Additional processors to add to the logs pipeline.
-          # Added to default processors (memory_limiter, k8s_attributes, resource, resource/node, batch).
+          # Added to default processors (memory_limiter, k8s_attributes, resource, resource/node).
           # @default -- []
           extraProcessors: []
           # -- Additional receivers to add to the logs pipeline.
@@ -564,7 +564,7 @@ agent:
           # @default -- []
           extraExporters: []
           # -- Additional processors to add to the metrics pipeline.
-          # Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node, batch).
+          # Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node).
           # @default -- []
           extraProcessors: []
           # -- Additional receivers to add to the metrics pipeline.
@@ -578,7 +578,7 @@ agent:
           # @default -- []
           extraExporters: []
           # -- Additional processors to add to the traces pipeline.
-          # Added to default processors (memory_limiter, k8s_attributes, resource, resource/node, batch).
+          # Added to default processors (memory_limiter, k8s_attributes, resource, resource/node).
           # @default -- []
           extraProcessors: []
           # -- Additional receivers to add to the traces pipeline.
@@ -799,7 +799,7 @@ cluster:
           # @default -- []
           extraExporters: []
           # -- Additional processors to add to the logs pipeline.
-          # Added to default processors (memory_limiter, k8s_attributes, resource, batch).
+          # Added to default processors (memory_limiter, k8s_attributes, resource).
           # @default -- []
           extraProcessors: []
           # -- Additional receivers to add to the logs pipeline.
@@ -814,7 +814,7 @@ cluster:
           # @default -- []
           extraExporters: []
           # -- Additional processors to add to the metrics pipeline.
-          # Added to default processors (memory_limiter, k8s_attributes, resource, batch).
+          # Added to default processors (memory_limiter, k8s_attributes, resource).
           # @default -- []
           extraProcessors: []
           # -- Additional receivers to add to the metrics pipeline.
@@ -996,7 +996,7 @@ statefulset:
           # @default -- []
           extraExporters: []
           # -- Additional processors to add to the metrics pipeline.
-          # Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource, batch).
+          # Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource).
           # @default -- []
           extraProcessors: []
           # -- Additional receivers to add to the metrics pipeline.
@@ -1342,17 +1342,21 @@ k8sAttributes:
     - container.image.name
     - container.image.tags
 
+# Batching happens in the otlp_http/tsuga exporter (sending_queue.batch), not in
+# a pipeline processor. These values size it, and also configure the `batch`
+# processor, which no default pipeline uses any more and which stays defined only
+# so custom pipelines that name it keep loading.
 batch:
-  # -- Item count that triggers a send.
+  # -- Item count that triggers a send (exporter `sending_queue.batch.min_size`).
   # @default -- 5000
   sendBatchSize: 5000
-  # -- Hard cap on items per batch. Lower this if the backend rejects large
-  # requests. Keeping it equal to sendBatchSize means a timeout can never build
-  # an oversized batch.
+  # -- Hard cap on items per batch (exporter `sending_queue.batch.max_size`).
+  # Lower this if the backend rejects large requests. Keeping it equal to
+  # sendBatchSize means a timeout can never build an oversized batch.
   # @default -- 5000
   sendBatchMaxSize: 5000
-  # -- Maximum time to wait before sending an undersized batch, e.g. `5s`.
-  # Empty uses the processor's own default of 200ms.
+  # -- Maximum time to wait before sending an undersized batch, e.g. `5s`
+  # (exporter `sending_queue.batch.flush_timeout`). Empty uses the 200ms default.
   # @default -- ""
   timeout: ""
 
