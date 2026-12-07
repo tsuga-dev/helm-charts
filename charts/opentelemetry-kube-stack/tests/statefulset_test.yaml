@@ -206,4 +206,4 @@ tests:
       name: "test-release"
     asserts:
       - failedTemplate:
-          errorPattern: "collector:0\\.150\\.0\" is older than v0\\.161\\.0"
+          errorPattern: "collector:0\\.150\\.0\" is older than v0\\.162\\.0"

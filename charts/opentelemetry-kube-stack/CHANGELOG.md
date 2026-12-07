@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [opentelemetry-kube-stack-0.17.0] - 2026-11-27
+
+### Added
+- The agent turns every `exception` event recorded on a span into a log, through the `exceptions` connector and a new `logs/span_exceptions` pipeline. The log body is the exception message, and it carries the span's trace and span IDs, so it links back to the trace. Severity is ERROR, including for exceptions the application handled. On by default; disable with `agent.spanExceptions.enabled=false`
+
+### Changed
+- The collector version floor is v0.162.0, from v0.161.0. Below it the `exceptions` connector drops the span's resource, so its logs would carry no service, Kubernetes or cluster attributes
+
+### Upgrade notes
+- An image pinned to 0.161.x now fails the render. Pin 0.162.0 or newer
+- Log volume grows by one record per span exception event, each with its stack trace. Applications that both record an exception on the span and log it themselves send that error twice; set `agent.spanExceptions.enabled=false` if that matters for you
+- The new pipeline exports to `otlp_http/tsuga` and the logs pipeline's `extraExporters`. The logs pipeline's `extraProcessors` do not apply to it
+
 ## [opentelemetry-kube-stack-0.16.0] - 2026-11-01
 
 ### Changed

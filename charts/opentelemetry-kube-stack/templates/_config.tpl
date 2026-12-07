@@ -129,9 +129,9 @@ otlp_http/tsuga:
 {{- end }}
 
 {{/*
-Fail the render if the given collector image is older than v0.161.0. The fail
-message below carries the reason; the point of checking is that the symptom
-would otherwise be a silently missing attribute rather than a crash.
+Fail the render if the given collector image is older than v0.162.0. The fail
+message below carries the reasons; the point of checking is that the symptom
+would otherwise be silently missing attributes rather than a crash.
 
 Takes one image string: the image the collector being rendered will actually run.
 Each collector template calls this for its own image, and only when it is
@@ -151,8 +151,8 @@ has none, so comparing the whole tag would let it past the floor.
 */}}
 {{- $core := regexFind "^[0-9]+\\.[0-9]+\\.[0-9]+" $tag -}}
 {{- if $core -}}
-{{- if semverCompare "< 0.161.0" $core -}}
-{{- fail (printf "collector image %q is older than v0.161.0. This chart's default config extracts container.image.tags, which a collector only emits once processor.k8sattributes.EmitV1K8sConventions is enabled by default, in v0.161.0. Below that the config loads and the attribute is silently absent. Either pin a v0.161.0+ image, or stay on chart 0.12.x." .) -}}
+{{- if semverCompare "< 0.162.0" $core -}}
+{{- fail (printf "collector image %q is older than v0.162.0. This chart's default config extracts container.image.tags, which a collector only emits from v0.161.0, once processor.k8sattributes.EmitV1K8sConventions is enabled by default. Its exceptions connector only copies the span's resource (service, Kubernetes and cluster attributes) onto the logs it generates from v0.162.0. Below that the config loads and those attributes are silently absent. Either pin a v0.162.0+ image, or stay on chart 0.16.x." .) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}
