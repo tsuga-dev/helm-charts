@@ -11,8 +11,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: dashboardfolders.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -186,8 +186,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: dashboards.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -438,8 +438,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: monitorfolders.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -613,8 +613,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: monitors.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -830,8 +830,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: slos.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -1065,8 +1065,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: tsugacollectorconfigs.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -2509,8 +2509,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -2686,6 +2686,10 @@ spec:
                 - traces
                 type: object
               batch:
+                description: |-
+                  Batching of the Tsuga exporter (sending_queue.batch) on the agent,
+                  gateway and scraper: sendBatchSize sets min_size, sendBatchMaxSize
+                  max_size and timeout flush_timeout.
                 properties:
                   sendBatchMaxSize:
                     format: int32
@@ -3179,8 +3183,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -3731,8 +3735,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -4269,8 +4273,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -5019,8 +5023,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: tsugacollectors.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -5083,9 +5087,9 @@ spec:
               defaultProcessors:
                 default: true
                 description: |-
-                  Puts memory_limiter first and batch last in every pipeline that does
-                  not pass its data to a forward, routing, failover, round_robin or datadog
-                  connector and has none of that type yet.
+                  Puts memory_limiter first in every pipeline that does not pass its data
+                  to a forward, routing, failover, round_robin or datadog connector and
+                  has none of that type yet.
                 type: boolean
               selfTelemetry:
                 default: true
@@ -5099,7 +5103,8 @@ spec:
                   Adds an otlp/tsuga-agent exporter, which sends to the node agent, to
                   every pipeline that does not pass its data to a forward, routing,
                   failover, round_robin or datadog connector. The agent adds the
-                  Tsuga credentials and cluster enrichment.
+                  Tsuga credentials and cluster enrichment. The exporter batches with the
+                  collector defaults (sending_queue.batch).
                 type: boolean
             required:
             - collector
@@ -5214,8 +5219,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: tsugamonitorings.observability.tsuga.com
 spec:
   group: observability.tsuga.com
@@ -5443,8 +5448,8 @@ metadata:
     app.kubernetes.io/instance: example
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tsuga-operator
-    app.kubernetes.io/version: 0.8.1
-    helm.sh/chart: tsuga-operator-0.8.1
+    app.kubernetes.io/version: 0.8.2
+    helm.sh/chart: tsuga-operator-0.8.2
   name: tsugapostgresmonitorings.observability.tsuga.com
 spec:
   group: observability.tsuga.com
