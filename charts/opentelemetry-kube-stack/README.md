@@ -1,6 +1,6 @@
 # opentelemetry-kube-stack
 
-![Version: 0.17.0](https://img.shields.io/badge/Version-0.17.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1](https://img.shields.io/badge/AppVersion-v1-informational?style=flat-square)
+![Version: 0.18.0](https://img.shields.io/badge/Version-0.18.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1](https://img.shields.io/badge/AppVersion-v1-informational?style=flat-square)
 
 A comprehensive Helm chart for OpenTelemetry Kubernetes operator with Tsuga integration, featuring dual deployment pattern (agent DaemonSet + cluster receiver), secure credential management, and production-ready configurations for telemetry collection to Tsuga platform.
 
@@ -65,8 +65,8 @@ The chart deploys two collectors by default, plus two that are opt-in:
 - **K8s Attributes** (`k8s_attributes`): Enriches telemetry with Kubernetes metadata and selected pod labels/annotations. The attribute list is configurable via `k8sAttributes.metadata`.
 - **Resource**: Adds `k8s.cluster.name` to everything
 - **Resource/node** (`resource/node`): Adds `k8s.node.name` from the downward API with action `insert`, so it only writes when the attribute is missing and anything that already carries a node name keeps it. `kubelet_stats` sets it on its node metric group and `k8s_attributes` sets it for every pod it could associate; what is left is `host_metrics`, which reads the node's kernel and touches no pod so `k8s_attributes` can never associate it, plus records whose pod missed the informer cache. Those all belong to this node: the operator gives `daemonset` collectors a Service with `internalTrafficPolicy: Local`, so OTLP sent to the agent Service reaches the agent on the sender's own node.
-- **Redaction** (`redaction`): Masks credentials in attributes and log bodies. **Off by default** — enable with `redaction.enabled=true`. Runs after the enrichment processors and before `batch`, in every pipeline, so it also sees what enrichment added. See [Redaction](#redaction).
-- **Batch**: Batches telemetry for efficient processing (`send_batch_size`/`send_batch_max_size` = 5000). Last in every default pipeline. User `extraProcessors` are appended after the default list, so anything you add runs on already-batched data.
+- **Redaction** (`redaction`): Masks credentials in attributes and log bodies. **Off by default** — enable with `redaction.enabled=true`. Runs after the enrichment processors, last in every pipeline, so it also sees what enrichment added. See [Redaction](#redaction).
+- **Batching**: Done by the `otlp_http/tsuga` exporter (`sending_queue.batch`, `min_size`/`max_size` = 5000, queue of 100000 items), not by a pipeline processor; the upstream `batch` processor is deprecated. The `batch` processor is still defined, with the same sizes, so custom pipelines that name it keep loading, but no default pipeline uses it. Exporters you add through `extraExporters` do not batch unless you set `sending_queue.batch` on them.
 - **Transform/span_exceptions** (`transform/span_exceptions`): Shapes the logs the `exceptions` connector emits. Sets the body to `exception.message` (or `exception.type` when there is no message), which the connector leaves empty. Severity is the connector's own: ERROR on every record, including exceptions the application handled. Present only while `agent.spanExceptions.enabled` is true.
 
 **Default Connectors:**
@@ -77,10 +77,10 @@ The chart deploys two collectors by default, plus two that are opt-in:
 - **otlp_http/tsuga**: Forwards all telemetry to the Tsuga endpoint with authentication (enabled unless `tsuga.enabledForDaemonset=false`)
 
 **Service Pipelines:**
-- **Logs**: `otlp` (+`file_log` when `agent.collectLogs`) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`], `batch` → `otlp_http/tsuga`
-- **Metrics**: `otlp`, `kubelet_stats`, [`span_metrics`], `host_metrics` → `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`], `batch` → `otlp_http/tsuga`
-- **Traces**: `otlp` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`], `batch` → `otlp_http/tsuga`, [`span_metrics`], [`exceptions`]
-- **Logs/span_exceptions** [only while `agent.spanExceptions.enabled`]: `exceptions` → `memory_limiter`, `transform/span_exceptions`, [`redaction`], `batch` → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Its own pipeline so the transform only sees connector output; the logs pipeline's `extraProcessors` do not apply to it.
+- **Logs**: `otlp` (+`file_log` when `agent.collectLogs`) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`] → `otlp_http/tsuga`
+- **Metrics**: `otlp`, `kubelet_stats`, [`span_metrics`], `host_metrics` → `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`] → `otlp_http/tsuga`
+- **Traces**: `otlp` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `resource/node`, [`redaction`] → `otlp_http/tsuga`, [`span_metrics`], [`exceptions`]
+- **Logs/span_exceptions** [only while `agent.spanExceptions.enabled`]: `exceptions` → `memory_limiter`, `transform/span_exceptions`, [`redaction`] → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Its own pipeline so the transform only sees connector output; the logs pipeline's `extraProcessors` do not apply to it.
 
 Components in [brackets] are conditional: `resource_detection` appears only when `resourceDetection.enabled=true`, `redaction` only when `redaction.enabled=true`, `span_metrics` only while `agent.spanMetrics.enabled` is true, and `exceptions` only while `agent.spanExceptions.enabled` is true.
 
@@ -145,9 +145,9 @@ There is no `cumulative_to_delta` in this collector. `k8s_cluster` emits gauges 
 - **otlp_http/tsuga**: Forwards to the Tsuga endpoint (enabled unless `tsuga.enabledForClusterReceiver=false`)
 
 **Service Pipelines:**
-- **Metrics**: `k8s_cluster` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `batch` → `otlp_http/tsuga`
-- **Entity Events (Logs)**: `k8s_cluster` (+`k8s_objects` when enabled) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource`, `batch` → `otlp_http/tsuga`
-- **Warning Events (`logs/events`)**: `k8s_objects/events` → `memory_limiter`, [`resource_detection`], `transform/k8s_event_severity`, `resource`, `batch` → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Only rendered when `cluster.collectk8sevents=true`. `k8s_attributes` is deliberately absent: a `k8s_objects` watch record carries only `k8s.namespace.name`, which none of the configured `pod_association` sources can match.
+- **Metrics**: `k8s_cluster` → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource` → `otlp_http/tsuga`
+- **Entity Events (Logs)**: `k8s_cluster` (+`k8s_objects` when enabled) → `memory_limiter`, [`resource_detection`], `k8s_attributes`, `resource` → `otlp_http/tsuga`
+- **Warning Events (`logs/events`)**: `k8s_objects/events` → `memory_limiter`, [`resource_detection`], `transform/k8s_event_severity`, `resource` → `otlp_http/tsuga` plus the logs pipeline's `extraExporters`. Only rendered when `cluster.collectk8sevents=true`. `k8s_attributes` is deliberately absent: a `k8s_objects` watch record carries only `k8s.namespace.name`, which none of the configured `pod_association` sources can match.
 
 Components in [brackets] are conditional, as above.
 
@@ -156,7 +156,7 @@ Components in [brackets] are conditional, as above.
 Disabled by default; enable with `targetAllocator.enabled=true`. Intended for Prometheus scraping, where the Target Allocator shards scrape jobs across collector replicas so no two replicas scrape the same target.
 
 - **Receiver**: `prometheus`, with its scrape config supplied by the Target Allocator at runtime. The static config in the chart is a placeholder the allocator replaces.
-- **Processors**: `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`, `batch`
+- **Processors**: `memory_limiter`, `cumulative_to_delta`, [`resource_detection`], `k8s_attributes`, `resource`
 - **Exporter**: `otlp_http/tsuga` (unless `tsuga.enabledForStatefulset=false`)
 - **Replicas**: `statefulset.replicas` (default 1). Unlike the cluster receiver this is safe to scale, because the allocator partitions the targets.
 - **Discovery**: set `targetAllocator.spec.prometheusCR.enabled=true` to pick up `ServiceMonitor`/`PodMonitor` resources. This requires those CRDs to exist in the cluster, i.e. prometheus-operator.
@@ -493,13 +493,13 @@ Three things to know before extending them. `url_sanitizer` and `db_sanitizer` a
 | agent.config.service.extraExtensions | list | [] | Additional extensions to add to the service configuration. Added after the default health_check extension, which is present only when agent.healthCheckEndpoint is set. |
 | agent.config.service.pipelines.extraPipelines | object | {} | Additional pipelines to add to the service configuration. These are completely new pipelines, not extensions of the default ones. |
 | agent.config.service.pipelines.logs.extraExporters | list | [] | Additional exporters to add to the logs pipeline. Added to default exporter (otlp_http/tsuga). |
-| agent.config.service.pipelines.logs.extraProcessors | list | [] | Additional processors to add to the logs pipeline. Added to default processors (memory_limiter, k8s_attributes, resource, resource/node, batch). |
+| agent.config.service.pipelines.logs.extraProcessors | list | [] | Additional processors to add to the logs pipeline. Added to default processors (memory_limiter, k8s_attributes, resource, resource/node). |
 | agent.config.service.pipelines.logs.extraReceivers | list | [] | Additional receivers to add to the logs pipeline. Added to default receivers (otlp, file_log). |
 | agent.config.service.pipelines.metrics.extraExporters | list | [] | Additional exporters to add to the metrics pipeline. Added to default exporter (otlp_http/tsuga). |
-| agent.config.service.pipelines.metrics.extraProcessors | list | [] | Additional processors to add to the metrics pipeline. Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node, batch). |
+| agent.config.service.pipelines.metrics.extraProcessors | list | [] | Additional processors to add to the metrics pipeline. Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node). |
 | agent.config.service.pipelines.metrics.extraReceivers | list | [] | Additional receivers to add to the metrics pipeline. Added to default receivers (otlp, kubelet_stats, span_metrics, host_metrics). |
 | agent.config.service.pipelines.traces.extraExporters | list | [] | Additional exporters to add to the traces pipeline. Added to default exporters (otlp_http/tsuga, span_metrics). |
-| agent.config.service.pipelines.traces.extraProcessors | list | [] | Additional processors to add to the traces pipeline. Added to default processors (memory_limiter, k8s_attributes, resource, resource/node, batch). |
+| agent.config.service.pipelines.traces.extraProcessors | list | [] | Additional processors to add to the traces pipeline. Added to default processors (memory_limiter, k8s_attributes, resource, resource/node). |
 | agent.config.service.pipelines.traces.extraReceivers | list | [] | Additional receivers to add to the traces pipeline. Added to default receivers (otlp). |
 | agent.customConfig | object | {} | Replace default config with complete custom configuration. When set, this completely replaces the default collector configuration. Use this for full control over the OpenTelemetry Collector config See cluster.customConfig for example format. |
 | agent.enabled | bool | true | Deploy the agent, a DaemonSet with one pod per node. It collects host metrics, kubelet metrics and pod logs, and is the OTLP endpoint instrumented applications send to, so turning it off removes all four. |
@@ -540,9 +540,9 @@ Three things to know before extending them. `url_sanitizer` and `db_sanitizer` a
 | autoInstrumentation.labels | object | {} | Extra labels to add to the Instrumentation resource. |
 | autoInstrumentation.nameOverride | string | "" | Override the name of the Instrumentation resource. If empty, defaults to "<release-fullname>-instrumentation". |
 | autoInstrumentation.spec | object | {} | Instrumentation spec (full passthrough). This is passed directly to the Instrumentation Custom Resource spec. It can include, among others, exporter, propagators, sampler, env, resource, and language blocks such as java, nodejs, python, dotnet, go and apacheHttpd. The empty default creates an Instrumentation with no exporter endpoint, so set spec.exporter.endpoint to the agent's OTLP address before annotating a workload. Ref: https://github.com/open-telemetry/opentelemetry-operator/blob/main/docs/api.md#instrumentation |
-| batch.sendBatchMaxSize | int | 5000 | Hard cap on items per batch. Lower this if the backend rejects large requests. Keeping it equal to sendBatchSize means a timeout can never build an oversized batch. |
-| batch.sendBatchSize | int | 5000 | Item count that triggers a send. |
-| batch.timeout | string | "" | Maximum time to wait before sending an undersized batch, e.g. `5s`. Empty uses the processor's own default of 200ms. |
+| batch.sendBatchMaxSize | int | 5000 | Hard cap on items per batch (exporter `sending_queue.batch.max_size`). Lower this if the backend rejects large requests. Keeping it equal to sendBatchSize means a timeout can never build an oversized batch. |
+| batch.sendBatchSize | int | 5000 | Item count that triggers a send (exporter `sending_queue.batch.min_size`). |
+| batch.timeout | string | "" | Maximum time to wait before sending an undersized batch, e.g. `5s` (exporter `sending_queue.batch.flush_timeout`). Empty uses the 200ms default. |
 | cluster.affinity | object | {} | Cluster-specific affinity rules. If not set, inherits from global affinity configuration. |
 | cluster.allocatableTypesToReport | list | [cpu, memory, ephemeral-storage, pods] | Names from the node's `status.allocatable`, such as `cpu`, `memory`, `ephemeral-storage` and `pods`. A name the node does not report, `storage` for example, is skipped silently. |
 | cluster.collectionInterval | string | "10s" | How often to collect cluster metrics, e.g. `30s`. Datapoint volume scales inversely, so 60s costs a sixth of 10s. |
@@ -557,10 +557,10 @@ Three things to know before extending them. `url_sanitizer` and `db_sanitizer` a
 | cluster.config.service.pipelines.extraPipelines | object | {} | Additional pipelines to add to the service configuration. These are completely new pipelines, not extensions of the default ones. |
 | cluster.config.service.pipelines.logs | object | `{"extraExporters":[],"extraProcessors":[],"extraReceivers":[]}` | Logs pipeline configuration (Kubernetes entity events). |
 | cluster.config.service.pipelines.logs.extraExporters | list | [] | Additional exporters to add to the logs pipeline. Added to default exporter (otlp_http/tsuga). The logs/events pipeline uses them too. |
-| cluster.config.service.pipelines.logs.extraProcessors | list | [] | Additional processors to add to the logs pipeline. Added to default processors (memory_limiter, k8s_attributes, resource, batch). |
+| cluster.config.service.pipelines.logs.extraProcessors | list | [] | Additional processors to add to the logs pipeline. Added to default processors (memory_limiter, k8s_attributes, resource). |
 | cluster.config.service.pipelines.logs.extraReceivers | list | [] | Additional receivers to add to the logs pipeline. Added to default receivers (k8s_cluster, plus k8s_objects when cluster.collectk8sobjects). |
 | cluster.config.service.pipelines.metrics.extraExporters | list | [] | Additional exporters to add to the metrics pipeline. Added to default exporter (otlp_http/tsuga). |
-| cluster.config.service.pipelines.metrics.extraProcessors | list | [] | Additional processors to add to the metrics pipeline. Added to default processors (memory_limiter, k8s_attributes, resource, batch). |
+| cluster.config.service.pipelines.metrics.extraProcessors | list | [] | Additional processors to add to the metrics pipeline. Added to default processors (memory_limiter, k8s_attributes, resource). |
 | cluster.config.service.pipelines.metrics.extraReceivers | list | [] | Additional receivers to add to the metrics pipeline. Added to default receiver (k8s_cluster). |
 | cluster.customConfig | object | {} | Replace default config with complete custom configuration. When set, this completely replaces the default collector configuration. Use this for full control over the OpenTelemetry Collector config. |
 | cluster.enabled | bool | true | Deploy the cluster receiver, a single-replica Deployment that reads cluster-level metrics, Kubernetes objects and Warning events from the API server. The agent collects none of those, so turning it off loses them. |
@@ -638,7 +638,7 @@ Three things to know before extending them. `url_sanitizer` and `db_sanitizer` a
 | statefulset.config.service.extraExtensions | list | [] | Additional extensions to add to the service configuration. Added after the default health_check extension, which is present only when statefulset.healthCheckEndpoint is set. |
 | statefulset.config.service.pipelines.extraPipelines | object | {} | Additional pipelines to add to the service configuration. These are completely new pipelines, not extensions of the default ones. |
 | statefulset.config.service.pipelines.metrics.extraExporters | list | [] | Additional exporters to add to the metrics pipeline. Added to default exporter (otlp_http/tsuga). |
-| statefulset.config.service.pipelines.metrics.extraProcessors | list | [] | Additional processors to add to the metrics pipeline. Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource, batch). |
+| statefulset.config.service.pipelines.metrics.extraProcessors | list | [] | Additional processors to add to the metrics pipeline. Added to default processors (memory_limiter, cumulative_to_delta, k8s_attributes, resource). |
 | statefulset.config.service.pipelines.metrics.extraReceivers | list | [] | Additional receivers to add to the metrics pipeline. Added to default receiver (prometheus). |
 | statefulset.customConfig | object | {} | Replace default config with complete custom configuration. When set, this completely replaces the default collector configuration See cluster.customConfig for example format. |
 | statefulset.extraAnnotationsMapping | list | [] | Annotations mapping configuration for the StatefulSet collector. Maps Kubernetes pod annotations to OpenTelemetry resource attributes. These are appended to default annotation mappings. Same shape as agent.extraLabelMapping. |
