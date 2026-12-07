@@ -183,7 +183,7 @@ tests:
       - failedTemplate:
           errorMessage: "clusterName is required: it identifies this cluster in telemetry. Set it with --set clusterName=<name> or in your values file."
 
-  - it: should run memory_limiter first and batch last in every pipeline
+  - it: should run memory_limiter first and leave batching to the exporter
     set:
       clusterName: "test-cluster"
       agent.enabled: true
@@ -192,13 +192,13 @@ tests:
     asserts:
       - equal:
           path: spec.config.service.pipelines.logs.processors
-          value: [memory_limiter, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, k8s_attributes, resource, resource/node]
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node]
       - equal:
           path: spec.config.service.pipelines.traces.processors
-          value: [memory_limiter, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, k8s_attributes, resource, resource/node]
 
   - it: should stamp k8s.node.name with insert on every pipeline
     set:
@@ -238,10 +238,10 @@ tests:
           path: spec.config.processors.resource_detection
       - equal:
           path: spec.config.service.pipelines.logs.processors
-          value: [memory_limiter, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, k8s_attributes, resource, resource/node]
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node]
 
   - it: should detect resources when enabled
     set:
@@ -270,10 +270,10 @@ tests:
       # enrichment so delta state is not keyed on a resource that later grows.
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, cumulative_to_delta, resource_detection, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, cumulative_to_delta, resource_detection, k8s_attributes, resource, resource/node]
       - equal:
           path: spec.config.service.pipelines.traces.processors
-          value: [memory_limiter, resource_detection, k8s_attributes, resource, resource/node, batch]
+          value: [memory_limiter, resource_detection, k8s_attributes, resource, resource/node]
 
   - it: should fall back to a usable detection timeout
     set:
@@ -482,7 +482,7 @@ tests:
           path: spec.config.service.pipelines["logs/span_exceptions"]
           value:
             receivers: [exceptions]
-            processors: [memory_limiter, transform/span_exceptions, batch]
+            processors: [memory_limiter, transform/span_exceptions]
             exporters: [otlp_http/tsuga]
       # Severity is left to the connector, which sets ERROR on every record.
       - equal:
@@ -528,7 +528,7 @@ tests:
           value: [debug]
       - equal:
           path: spec.config.service.pipelines["logs/span_exceptions"].processors
-          value: [memory_limiter, transform/span_exceptions, redaction, batch]
+          value: [memory_limiter, transform/span_exceptions, redaction]
 
   - it: should let span metric dimensions be replaced
     set:
@@ -581,6 +581,15 @@ tests:
           path: spec.config.processors.batch.timeout
           value: 5s
       - equal:
+          path: spec.config.exporters['otlp_http/tsuga'].sending_queue
+          value:
+            sizer: items
+            queue_size: 100000
+            batch:
+              min_size: 1000
+              max_size: 2000
+              flush_timeout: 5s
+      - equal:
           path: spec.config.processors.k8s_attributes.extract.metadata
           value: [k8s.namespace.name, k8s.node.name]
 
@@ -591,9 +600,35 @@ tests:
     release:
       name: "test-release"
     asserts:
-      # Left unset so the processor's own 200ms default applies.
+      # Left unset so the 200ms default applies.
       - isNull:
           path: spec.config.processors.batch.timeout
+      - isNull:
+          path: spec.config.exporters['otlp_http/tsuga'].sending_queue.batch.flush_timeout
+      - equal:
+          path: spec.config.exporters['otlp_http/tsuga'].sending_queue.batch.min_size
+          value: 5000
+
+  # Unused by the default pipelines, but kept defined so user extraPipelines
+  # that still name batch keep loading.
+  - it: should keep the batch processor defined for user pipelines
+    set:
+      clusterName: "test-cluster"
+      agent.enabled: true
+      agent.config.service.pipelines.extraPipelines:
+        logs/custom:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [otlp_http/tsuga]
+    release:
+      name: "test-release"
+    asserts:
+      - equal:
+          path: spec.config.processors.batch.send_batch_size
+          value: 5000
+      - equal:
+          path: spec.config.service.pipelines["logs/custom"].processors
+          value: [batch]
 
   - it: should drop the health_check extension when the endpoint is empty
     set:
@@ -874,17 +909,17 @@ tests:
       - contains:
           path: spec.config.processors.redaction.ignored_key_patterns
           content: '^k8s\..*'
-      # After enrichment and before batch, in all three pipelines: it has to see
+      # After enrichment, last in all three pipelines: it has to see
       # the attributes k8s_attributes and resource added.
       - equal:
           path: spec.config.service.pipelines.logs.processors
-          value: [memory_limiter, k8s_attributes, resource, resource/node, redaction, batch]
+          value: [memory_limiter, k8s_attributes, resource, resource/node, redaction]
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node, redaction, batch]
+          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, resource/node, redaction]
       - equal:
           path: spec.config.service.pipelines.traces.processors
-          value: [memory_limiter, k8s_attributes, resource, resource/node, redaction, batch]
+          value: [memory_limiter, k8s_attributes, resource, resource/node, redaction]
 
   - it: should fail the render when redaction is enabled with no rules
     set:

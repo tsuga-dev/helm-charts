@@ -97,7 +97,7 @@ tests:
           path: spec.config.processors.cumulative_to_delta
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource, batch]
+          value: [memory_limiter, cumulative_to_delta, k8s_attributes, resource]
 
   - it: should fail to render when clusterName is not set
     set:
@@ -123,7 +123,7 @@ tests:
           value: [env]
       - equal:
           path: spec.config.service.pipelines.metrics.processors
-          value: [memory_limiter, cumulative_to_delta, resource_detection, k8s_attributes, resource, batch]
+          value: [memory_limiter, cumulative_to_delta, resource_detection, k8s_attributes, resource]
 
   - it: should give the statefulset collector a health_check extension
     set:

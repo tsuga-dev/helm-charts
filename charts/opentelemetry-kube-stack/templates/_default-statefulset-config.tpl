@@ -107,7 +107,6 @@ service:
 {{- end }}
         - k8s_attributes
         - resource
-        - batch
       exporters:
         {{- if ne (index .Values "tsuga" "enabledForStatefulset") false }}
         - otlp_http/tsuga
