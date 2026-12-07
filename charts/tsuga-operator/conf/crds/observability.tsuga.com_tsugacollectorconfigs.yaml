@@ -1446,8 +1446,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -1623,6 +1623,10 @@ spec:
                 - traces
                 type: object
               batch:
+                description: |-
+                  Batching of the Tsuga exporter (sending_queue.batch) on the agent,
+                  gateway and scraper: sendBatchSize sets min_size, sendBatchMaxSize
+                  max_size and timeout flush_timeout.
                 properties:
                   sendBatchMaxSize:
                     format: int32
@@ -2116,8 +2120,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -2668,8 +2672,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
@@ -3206,8 +3210,8 @@ spec:
                     type: object
                   pipelineProcessors:
                     description: |-
-                      Extra processor names inserted before batch in this collector's
-                      pipelines (last in a pipeline without batch), per signal.
+                      Extra processor names appended to this collector's pipelines, per
+                      signal; in a pipeline that lists batch, they go just before it.
                     properties:
                       logs:
                         items:
