@@ -179,8 +179,6 @@ rules:
   - tsugacollectors/status
   - tsugamonitorings/finalizers
   - tsugamonitorings/status
-  - tsugamysqlmonitorings/finalizers
-  - tsugamysqlmonitorings/status
   - tsugapostgresmonitorings/finalizers
   - tsugapostgresmonitorings/status
   verbs:
@@ -190,7 +188,6 @@ rules:
   resources:
   - tsugacollectorconfigs
   - tsugacollectors
-  - tsugamysqlmonitorings
   - tsugapostgresmonitorings
   verbs:
   - get

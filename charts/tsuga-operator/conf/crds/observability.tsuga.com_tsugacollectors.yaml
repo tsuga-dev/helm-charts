@@ -66,9 +66,9 @@ spec:
               defaultProcessors:
                 default: true
                 description: |-
-                  Puts memory_limiter first and batch last in every pipeline that does
-                  not pass its data to a forward, routing, failover, round_robin or datadog
-                  connector and has none of that type yet.
+                  Puts memory_limiter first in every pipeline that does not pass its data
+                  to a forward, routing, failover, round_robin or datadog connector and
+                  has none of that type yet.
                 type: boolean
               selfTelemetry:
                 default: true
@@ -82,7 +82,8 @@ spec:
                   Adds an otlp/tsuga-agent exporter, which sends to the node agent, to
                   every pipeline that does not pass its data to a forward, routing,
                   failover, round_robin or datadog connector. The agent adds the
-                  Tsuga credentials and cluster enrichment.
+                  Tsuga credentials and cluster enrichment. The exporter batches with the
+                  collector defaults (sending_queue.batch).
                 type: boolean
             required:
             - collector
