@@ -2664,6 +2664,29 @@ entries:
     version: 0.2.0
   tsuga-operator:
   - apiVersion: v2
+    appVersion: 0.8.2
+    created: "2026-12-23T16:36:36.670084405Z"
+    description: Helm chart for the Tsuga Operator, which manages Tsuga dashboards,
+      monitors, SLOs and Kubernetes telemetry collection as code.
+    digest: ad1e08b618dacaf859cad853196024c16a86b9ca5994dd68bc97e2a56247f747
+    home: https://tsuga-dev.github.io/tsuga-operator/
+    keywords:
+    - tsuga
+    - operator
+    - observability
+    - opentelemetry
+    maintainers:
+    - email: hello@tsuga.com
+      name: Tsuga
+    name: tsuga-operator
+    sources:
+    - https://github.com/tsuga-dev/helm-charts
+    - https://github.com/tsuga-dev/tsuga-operator
+    type: application
+    urls:
+    - https://github.com/tsuga-dev/helm-charts/releases/download/tsuga-operator-0.8.2/tsuga-operator-0.8.2.tgz
+    version: 0.8.2
+  - apiVersion: v2
     appVersion: 0.8.1
     created: "2026-11-18T16:55:30.764434707Z"
     description: Helm chart for the Tsuga Operator, which manages Tsuga dashboards,
@@ -2867,4 +2890,4 @@ entries:
     urls:
     - https://github.com/tsuga-dev/helm-charts/releases/download/tsuga-spicy-gremlin-0.1.1/tsuga-spicy-gremlin-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-07T12:41:15.02139835Z"
+generated: "2026-12-23T16:36:36.670250452Z"
