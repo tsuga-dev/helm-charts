@@ -9,7 +9,7 @@ Operator documentation: <https://tsuga-dev.github.io/tsuga-operator/>
 ## Prerequisites
 
 - For Dashboards, Monitors and SLOs: a Tsuga **operation key** (Settings in the Tsuga app). Without it the operator starts with only the collection controllers.
-- For telemetry collection only (`TsugaCollectorConfig`, `TsugaMonitoring`, `TsugaPostgresMonitoring`): cert-manager and the OpenTelemetry Operator v0.160.0, plus an OTLP ingestion key and endpoint. See the [operator getting-started guide](https://tsuga-dev.github.io/tsuga-operator/getting-started/). If you install them after this chart, restart the operator so it discovers their CRDs.
+- For telemetry collection only (`TsugaCollectorConfig`, `TsugaMonitoring`, `TsugaPostgresMonitoring`, `TsugaMySQLMonitoring`): cert-manager and the OpenTelemetry Operator v0.160.0, plus an OTLP ingestion key and endpoint. See the [operator getting-started guide](https://tsuga-dev.github.io/tsuga-operator/getting-started/). If you install them after this chart, restart the operator so it discovers their CRDs.
 
 ## Install
 
@@ -42,7 +42,8 @@ CRDs are rendered from `conf/crds/` when `crds.create=true` (the default), so `h
 kubectl delete crd dashboards.observability.tsuga.com monitors.observability.tsuga.com slos.observability.tsuga.com \
   dashboardfolders.observability.tsuga.com monitorfolders.observability.tsuga.com \
   tsugacollectorconfigs.observability.tsuga.com tsugacollectors.observability.tsuga.com \
-  tsugamonitorings.observability.tsuga.com tsugapostgresmonitorings.observability.tsuga.com
+  tsugamonitorings.observability.tsuga.com tsugapostgresmonitorings.observability.tsuga.com \
+  tsugamysqlmonitorings.observability.tsuga.com
 ```
 
 To bump the CRDs to a new operator release, copy `config/crd/bases/*.yaml` from the matching `tsuga-operator` tag into `conf/crds/`.
