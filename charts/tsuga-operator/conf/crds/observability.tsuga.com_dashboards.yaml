@@ -169,6 +169,28 @@ spec:
                 maxLength: 250
                 minLength: 1
                 type: string
+              tabs:
+                description: Tabs that group the dashboard widgets. A graph joins
+                  a tab through its tabId.
+                items:
+                  description: DashboardTab is a named tab of a dashboard.
+                  properties:
+                    id:
+                      description: Tab identifier, referenced by the tabId of graphs.
+                      maxLength: 250
+                      minLength: 1
+                      type: string
+                    name:
+                      description: Tab display name.
+                      maxLength: 250
+                      minLength: 1
+                      type: string
+                  required:
+                  - id
+                  - name
+                  type: object
+                maxItems: 10
+                type: array
               tags:
                 description: Tags applied to the dashboard.
                 items:
