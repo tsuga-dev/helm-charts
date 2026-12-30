@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-29
+
+### Added
+
+- `TsugaMySQLMonitoring` (short name `tsmy`) monitors one MySQL server through a dedicated collector forwarding to the cluster agent, with managed or manual provisioning, `sslMode: required` or `verify-identity` with `spec.tls.caFile`, `spec.role`, `spec.passwordSecretRef`, `mode: sidecar`, and `image`, `resources`, `nodeSelector`, `tolerations`, `extraExtensions` and `serviceExtensions` for its collector. It supports MySQL 8.0.30 and later and 8.4, including RDS, Aurora MySQL 3.05 and later, Cloud SQL and Azure Flexible Server. The monitoring user gets `PROCESS`, `REPLICATION CLIENT` and `SELECT ON performance_schema.*`, which exposes statement text to that user; the collector reads only digests and counters. See [DBM: MySQL](https://github.com/tsuga-dev/tsuga-operator/blob/v0.9.0/docs/site/kubernetes-monitoring/dbm-mysql.md).
+
+### Upgrade notes
+
+- Ship the `TsugaMySQLMonitoring` CRD and the manager ClusterRole rules for `tsugamysqlmonitorings` (with `/status` and `/finalizers`) with this image. The operator skips the MySQL controller when the CRD is absent, so with an older chart the new kind is not reconciled and no error is shown. The CRD is checked only at startup, so restart the operator after applying it later.
+
+### Changed
+
+- Upgraded `softprops/action-gh-release` from `v3.1.0` to `v3.1.1`.
+- Upgraded `github.com/onsi/gomega` from `v1.47.3` to `v1.47.4`.
+- Upgraded `github.com/onsi/gomega` from `v1.47.2` to `v1.47.3`.
+- Upgraded `softprops/action-gh-release` from `v3.0.6` to `v3.1.0`.
+- Upgraded `actions/create-github-app-token` from `f418cff` to `acaece7`.
+- Upgraded `node` from `24.20.0-alpine` to `26.15.1-alpine`.
+- Upgraded `node` from `22-bookworm` to `26-bookworm`.
+- Upgraded `node` from `22-slim` to `26-slim`.
+- Upgraded `golangci/golangci-lint-action` from `v9` to `v10.0.0`.
+- Upgraded `golangci/golangci-lint-action` from `v9.3.0` to `v10.0.0`.
+- Upgraded `github.com/onsi/ginkgo/v2` from `v2.38.0` to `v2.40.1`.
+- Upgraded `github.com/onsi/gomega` from `v1.46.0` to `v1.47.2`.
+- Upgraded `node` from `24.20.0` to `26.15.1`.
+
 ## [0.8.2] - 2026-12-07
 
 ### Changed

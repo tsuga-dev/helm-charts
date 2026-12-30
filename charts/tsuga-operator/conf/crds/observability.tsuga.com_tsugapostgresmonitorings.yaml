@@ -280,10 +280,11 @@ spec:
                     type: string
                   volume:
                     description: |-
-                      PostgresTLSVolumeSource is the volume that carries the TLS files. Exactly
-                      one source is set. Every Secret it mounts, directly or projected, must carry
-                      the label observability.tsuga.com/postgres-credentials=true, so creating
-                      this resource cannot hand another Secret in the namespace to the collector.
+                      DatabaseTLSVolumeSource is the volume that carries the TLS files. Exactly one
+                      source is set. Every Secret it mounts, directly or projected, must carry the
+                      engine's credentials label (`observability.tsuga.com/postgres-credentials`
+                      or `observability.tsuga.com/mysql-credentials`), so creating the resource
+                      cannot hand another Secret in the namespace to the collector.
                     properties:
                       configMap:
                         description: |-
