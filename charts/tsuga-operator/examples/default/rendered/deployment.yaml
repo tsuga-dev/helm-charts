@@ -6,11 +6,11 @@ metadata:
   name: example-tsuga-operator
   namespace: default
   labels:
-    helm.sh/chart: tsuga-operator-0.8.2
+    helm.sh/chart: tsuga-operator-0.9.0
     app.kubernetes.io/name: tsuga-operator
     app.kubernetes.io/instance: example
     app.kubernetes.io/component: controller-manager
-    app.kubernetes.io/version: "0.8.2"
+    app.kubernetes.io/version: "0.9.0"
     app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
@@ -22,13 +22,13 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/credentials: 98c4172c67e44007423a3ebe63455addba4a61a7e7db4f6d2ed40492c99fb2d8
+        checksum/credentials: fbf82e99afef570001275e6305e3022aae2b4dcac86b9de2fa5f2c63f9e17b3a
       labels:
-        helm.sh/chart: tsuga-operator-0.8.2
+        helm.sh/chart: tsuga-operator-0.9.0
         app.kubernetes.io/name: tsuga-operator
         app.kubernetes.io/instance: example
         app.kubernetes.io/component: controller-manager
-        app.kubernetes.io/version: "0.8.2"
+        app.kubernetes.io/version: "0.9.0"
         app.kubernetes.io/managed-by: Helm
     spec:
       serviceAccountName: example-tsuga-operator
@@ -38,7 +38,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: "ghcr.io/tsuga-dev/tsuga-operator:0.8.2"
+          image: "ghcr.io/tsuga-dev/tsuga-operator:0.9.0"
           imagePullPolicy: IfNotPresent
           args:
             - --leader-elect
